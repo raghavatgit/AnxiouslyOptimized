@@ -32,28 +32,28 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
             "Everyday",
             "Snappy UI, zero telemetry clutter & fast NTFS.",
             &["Snappy UI", "Privacy", "NTFS"],
-            theme::ACCENT_COBALT,
+            theme::accent_cobalt(),
         ),
         (
             PresetId::GamingRig,
             "Gaming",
             "HAGS, 1:1 raw mouse, unparked cores & GameDVR off.",
             &["HAGS", "Raw Input", "No GameDVR"],
-            theme::ACCENT_EMERALD,
+            theme::accent_emerald(),
         ),
         (
             PresetId::CompetitiveLowLatency,
             "Competitive",
             "PCI MSI interrupts, Win32 quantum 0x26 & TCP NoDelay.",
             &["GPU MSI", "0x26 Quantum", "Zero Throttle"],
-            theme::ACCENT_GOLD,
+            theme::accent_gold(),
         ),
         (
             PresetId::ExtremeWin11,
             "Extreme Win11",
             "Disables VBS/HVCI, Recall, Widgets & enables Flip-Model VRR.",
             &["No VBS", "Flip-Model", "SvcHost Merge"],
-            theme::ACCENT_CYAN,
+            theme::accent_cyan(),
         ),
     ];
 
@@ -76,24 +76,24 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
 
             bento_frame(if all_active { Some(accent) } else { None }).show(col_ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(title).size(18.0).strong().color(theme::TEXT_PRIMARY));
+                    ui.label(RichText::new(title).size(18.0).strong().color(theme::text_primary()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         status_badge(
                             ui,
                             &format!("{applied}/{total}"),
-                            if all_active { theme::ACCENT_EMERALD } else { accent },
-                            theme::BG_VOID,
+                            if all_active { theme::accent_emerald() } else { accent },
+                            theme::bg_void(),
                         );
                     });
                 });
 
                 ui.add_space(2.0);
-                ui.label(RichText::new(tagline).size(12.2).color(theme::TEXT_SECONDARY));
+                ui.label(RichText::new(tagline).size(12.2).color(theme::text_secondary()));
                 ui.add_space(8.0);
 
                 ui.horizontal_wrapped(|ui| {
                     for p in pills {
-                        status_badge(ui, p, theme::TEXT_SECONDARY, theme::BG_VOID);
+                        status_badge(ui, p, theme::text_secondary(), theme::bg_void());
                     }
                 });
 
@@ -116,9 +116,9 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             RichText::new(&btn_label)
                                 .size(12.8)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         )
-                        .fill(theme::BG_ELEVATED)
+                        .fill(theme::bg_elevated())
                         .stroke(egui::Stroke::new(1.0_f32, accent.linear_multiply(0.65)))
                         .min_size(Vec2::new(140.0, 32.0)),
                     )

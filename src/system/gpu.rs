@@ -1,9 +1,10 @@
 use crate::engine::from_wide_null;
 use crate::models::{DisplayInfo, GpuInfo};
 use std::collections::HashSet;
-use windows::core::PCWSTR;
+use windows::core::{Interface, PCWSTR};
 use windows::Win32::Graphics::Dxgi::{
-    CreateDXGIFactory1, IDXGIAdapter1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE,
+    CreateDXGIFactory1, IDXGIAdapter1, IDXGIAdapter3, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE,
+    DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO,
 };
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayDevicesW, EnumDisplaySettingsW, DEVMODEW, DISPLAY_DEVICEW, ENUM_CURRENT_SETTINGS,
@@ -109,6 +110,20 @@ fn detect_dxgi_gpus(
                 .find(|(pnp, _)| pnp.to_lowercase().contains(&ven_dev_needle));
 
             let is_integrated = looks_integrated_vendor(desc.VendorId, &name, vram_bytes);
+            let mut vram_used_bytes = 0u64;
+            let mut vram_budget_bytes = vram_bytes;
+            if let Ok(a3) = adapter1.cast::<IDXGIAdapter3>() {
+                let mut mem_info = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+                if a3
+                    .QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut mem_info)
+                    .is_ok()
+                {
+                    vram_used_bytes = mem_info.CurrentUsage;
+                    if mem_info.Budget > 0 {
+                        vram_budget_bytes = mem_info.Budget;
+                    }
+                }
+            }
 
             out.push(GpuInfo {
                 name,
@@ -116,6 +131,8 @@ fn detect_dxgi_gpus(
                 vendor_id: desc.VendorId,
                 device_id: desc.DeviceId,
                 vram_bytes,
+                vram_used_bytes,
+                vram_budget_bytes,
                 shared_sys_mem_bytes,
                 driver_version: matched_meta.map(|m| m.version.clone()).unwrap_or_default(),
                 driver_date: matched_meta.map(|m| m.date.clone()).unwrap_or_default(),
@@ -266,17 +283,31 @@ fn detect_displays() -> Vec<DisplayInfo> {
 
             let mut mon = DISPLAY_DEVICEW::default();
             mon.cb = std::mem::size_of::<DISPLAY_DEVICEW>() as u32;
-            let monitor_name =
+            let raw_mon =
                 if EnumDisplayDevicesW(PCWSTR(dd.DeviceName.as_ptr()), 0, &mut mon, 0).as_bool() {
-                    let s = from_wide_null(&mon.DeviceString);
-                    if s.is_empty() {
-                        from_wide_null(&dd.DeviceString)
+                    let id_name = resolve_edid_friendly_name(&from_wide_null(&mon.DeviceID));
+                    if let Some(real_name) = id_name {
+                        real_name
                     } else {
-                        s
+                        let s = from_wide_null(&mon.DeviceString);
+                        if s.is_empty() {
+                            from_wide_null(&dd.DeviceString)
+                        } else {
+                            s
+                        }
                     }
                 } else {
                     from_wide_null(&dd.DeviceString)
                 };
+            let monitor_name = if raw_mon.eq_ignore_ascii_case("Generic PnP Monitor") {
+                if is_primary {
+                    "Primary Display".to_string()
+                } else {
+                    format!("External Display ({})", device_name.trim_start_matches(r"\\.\"))
+                }
+            } else {
+                raw_mon
+            };
 
             let mut dm = DEVMODEW::default();
             dm.dmSize = std::mem::size_of::<DEVMODEW>() as u16;
@@ -297,4 +328,50 @@ fn detect_displays() -> Vec<DisplayInfo> {
     }
     list.sort_by_key(|d| !d.is_primary);
     list
+}
+
+/// Extracts real EDID monitor model string (descriptor tag `0xFC`) from `HKLM\SYSTEM\CurrentControlSet\Enum\DISPLAY\<HWID>\<Inst>\Device Parameters\EDID`.
+fn resolve_edid_friendly_name(device_id: &str) -> Option<String> {
+    // DeviceID looks like `MONITOR\BOE0A8F\{4d36e96e-...}\0001`
+    let parts: Vec<&str> = device_id.split('\\').collect();
+    let hwid = parts.get(1)?.trim();
+    if hwid.is_empty() {
+        return None;
+    }
+    let disp_enum = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey_with_flags(
+            format!(r"SYSTEM\CurrentControlSet\Enum\DISPLAY\{hwid}"),
+            KEY_READ | KEY_WOW64_64KEY,
+        )
+        .ok()?;
+
+    for inst in disp_enum.enum_keys().flatten() {
+        if let Ok(dp) = disp_enum
+            .open_subkey_with_flags(format!(r"{inst}\Device Parameters"), KEY_READ | KEY_WOW64_64KEY)
+        {
+            if let Ok(reg_val) = dp.get_raw_value("EDID") {
+                let edid = &reg_val.bytes;
+                if edid.len() >= 128 {
+                    // Check the four 18-byte detailed timing / monitor descriptors starting at byte 54
+                    for start in [54usize, 72, 90, 108] {
+                        let blk = &edid[start..start + 18];
+                        if blk[0] == 0 && blk[1] == 0 && blk[2] == 0 && blk[3] == 0xFC {
+                            let name: String = blk[5..18]
+                                .iter()
+                                .copied()
+                                .take_while(|&b| b != 0x0A && b != 0x00)
+                                .filter(|b| b.is_ascii_graphic() || *b == b' ')
+                                .map(|b| b as char)
+                                .collect();
+                            let trimmed = name.trim();
+                            if !trimmed.is_empty() {
+                                return Some(trimmed.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Some(hwid.to_string())
 }

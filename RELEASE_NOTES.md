@@ -1,5 +1,18 @@
 # Release Notes — Optimizer by Raghav
 
+## v2.3.0 — Functional Top Bar Fix, 6 Live Themes & Real-Time Win32 Kernel Sensors
+
+### Highlights
+- **Top Bar & Borderless Chrome Fixed**:
+  - Fixed `egui` hit-test layering bug where `titlebar_drag_zone` (and `setup_drag` in Setup Wizard) intercepted pointer clicks over all top-bar buttons; registered background drag before child controls so every top-bar button (`SidebarToggle`, `Search / Ctrl+K`, `⚡ RAM %`, `Check Updates`, `Console`, `Minimize`, `Maximize/Restore`, `Close`) is 100% responsive.
+  - Replaced Unicode caption glyphs (`—`, `□`, `✕`) with crisp vector geometry (`window_caption_button`), fixed non-overlapping 8-way resize edges/corners, and added responsive width guards so controls never collide.
+- **6 Instant Live Themes (`Settings → Theme`)**:
+  - Added `Obsidian Cyan`, `Midnight Cobalt`, `Emerald Matrix`, `Crimson Vanguard`, `Solaris Gold`, and `Arctic Daylight` (light mode) with instant zero-restart switching and persistent config.
+- **500ms Real-Time Kernel Sensor Engine (`src/system/telemetry.rs`)**:
+  - Exact `GetSystemTimes` delta CPU load + per-logical-thread load bars, live CPU boost clocks via `CallNtPowerInformation(ProcessorInformation)`, live GPU VRAM usage/budget via `IDXGIAdapter3::QueryVideoMemoryInfo`, physical NIC RX/TX throughput via `GetIfTable2`, process/thread counts, uptime, active power scheme, and live volume free space updates.
+
+---
+
 ## v2.2.0 — Futuristic Minimalist UI/UX Overhaul, Borderless Shell, Radial Gauges & Command Palette
 
 ### Highlights

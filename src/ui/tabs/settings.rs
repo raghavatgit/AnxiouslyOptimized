@@ -13,7 +13,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
     section_header(ui, "Settings", "Scale, installation, updates & preferences.");
 
     // ==================== INTERFACE SCALING & APPEARANCE ====================
-    bento_frame(Some(theme::ACCENT_CYAN)).show(ui, |ui| {
+    bento_frame(Some(theme::accent_cyan())).show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -21,12 +21,12 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     RichText::new("Interface Scale")
                         .size(14.5)
                         .strong()
-                        .color(theme::TEXT_PRIMARY),
+                        .color(theme::text_primary()),
                 );
                 ui.label(
                     RichText::new("Scale typography & cards smoothly (Ctrl + / Ctrl -)")
                         .size(11.8)
-                        .color(theme::TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
             });
 
@@ -43,6 +43,31 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
 
     ui.add_space(10.0);
 
+    // ==================== THEME PICKER ====================
+    card_frame().show(ui, |ui| {
+        ui.label(
+            RichText::new("THEME")
+                .size(10.5)
+                .strong()
+                .color(theme::text_muted()),
+        );
+        ui.add_space(6.0);
+        let cols = if ui.available_width() >= 760.0 { 3 } else { 2 };
+        for row in crate::models::ThemePreset::ALL.chunks(cols) {
+            ui.columns(cols, |c| {
+                for (i, preset) in row.iter().enumerate() {
+                    let sel = state.settings.theme == *preset;
+                    if crate::ui::components::theme_swatch_card(&mut c[i], *preset, sel).clicked() {
+                        actions.push(AppAction::SetTheme(*preset));
+                    }
+                }
+            });
+            ui.add_space(6.0);
+        }
+    });
+
+    ui.add_space(10.0);
+
     // ==================== INSTALLATION & UPDATES ====================
     ui.columns(2, |cols| {
         card_frame().show(&mut cols[0], |ui| {
@@ -51,7 +76,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     RichText::new("SYSTEM INSTALL")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     dot_pill(
@@ -90,7 +115,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     RichText::new("UPDATES")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     dot_pill(ui, &format!("v{APP_VERSION}"), true);
@@ -100,27 +125,27 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
 
             match &state.update_status {
                 UpdateStatus::Idle => {
-                    ui.label(RichText::new("GitHub release channel ready.").size(12.0).color(theme::TEXT_SECONDARY));
+                    ui.label(RichText::new("GitHub release channel ready.").size(12.0).color(theme::text_secondary()));
                 }
                 UpdateStatus::Checking => {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label(RichText::new("Checking GitHub...").size(12.0).color(theme::ACCENT_CYAN));
+                        ui.label(RichText::new("Checking GitHub...").size(12.0).color(theme::accent_cyan()));
                     });
                 }
                 UpdateStatus::UpToDate { version } => {
-                    ui.label(RichText::new(format!("Up to date (v{version})")).size(12.2).color(theme::ACCENT_EMERALD));
+                    ui.label(RichText::new(format!("Up to date (v{version})")).size(12.2).color(theme::accent_emerald()));
                 }
                 UpdateStatus::Available(info) => {
                     ui.label(
                         RichText::new(format!("v{} available", info.latest_version))
                             .size(12.8)
                             .strong()
-                            .color(theme::ACCENT_GOLD),
+                            .color(theme::accent_gold()),
                     );
                 }
                 UpdateStatus::Error(err) => {
-                    ui.label(RichText::new(err).size(11.8).color(theme::ACCENT_ROSE));
+                    ui.label(RichText::new(err).size(11.8).color(theme::accent_rose()));
                 }
             }
 
@@ -151,7 +176,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 RichText::new("PREFERENCES")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(8.0);
 
@@ -177,7 +202,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
 
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Temp Cooldown (h)").size(12.2).color(theme::TEXT_SECONDARY));
+                ui.label(RichText::new("Temp Cooldown (h)").size(12.2).color(theme::text_secondary()));
                 changed |= ui
                     .add(egui::Slider::new(
                         &mut state.settings.temp_cleaner_min_age_hours,

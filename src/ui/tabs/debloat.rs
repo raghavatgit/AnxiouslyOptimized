@@ -49,7 +49,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
             ui.label(
                 RichText::new("Click 'Scan UWP Bloat' to detect preinstalled removable packages.")
                     .size(12.5)
-                    .color(theme::TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
             );
         });
         return;
@@ -74,14 +74,14 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                             RichText::new(&item.display_name)
                                 .size(13.5)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
-                        status_badge(ui, &item.category, theme::ACCENT_CYAN, theme::BG_VOID);
+                        status_badge(ui, &item.category, theme::accent_cyan(), theme::bg_void());
                     });
                     ui.label(
                         RichText::new(&item.description)
                             .size(11.8)
-                            .color(theme::TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                     );
                 });
             });

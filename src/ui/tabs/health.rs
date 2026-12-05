@@ -34,13 +34,13 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
 fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppAction>) {
     let m = &state.mem_stats;
 
-    bento_frame(Some(theme::ACCENT_EMERALD)).show(ui, |ui| {
+    bento_frame(Some(theme::accent_emerald())).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new("MEM REDUCT ENGINE")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if emerald_button(ui, "✦  Clean Memory Now").clicked() {
@@ -64,9 +64,9 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                 "Physical",
                 &format!("{} free", format_bytes(m.phys_free_bytes)),
                 if m.phys_load_pct >= 85 {
-                    theme::ACCENT_ROSE
+                    theme::accent_rose()
                 } else {
-                    theme::ACCENT_EMERALD
+                    theme::accent_emerald()
                 },
                 116.0,
             );
@@ -76,7 +76,7 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                 &format!("{}%", m.commit_load_pct),
                 "Commit",
                 &format!("{} / {}", format_bytes(m.commit_total_bytes), format_bytes(m.commit_limit_bytes)),
-                theme::ACCENT_CYAN,
+                theme::accent_cyan(),
                 116.0,
             );
             arc_gauge(
@@ -85,7 +85,7 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                 &format_bytes(m.system_cache_bytes),
                 "Cache",
                 &format!("Paged {}", format_bytes(m.kernel_paged_bytes)),
-                theme::ACCENT_COBALT,
+                theme::accent_cobalt(),
                 116.0,
             );
         });
@@ -99,8 +99,8 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                     status_badge(
                         ui,
                         &format!("FREED {}", format_bytes(gain.max(used_drop))),
-                        theme::ACCENT_EMERALD,
-                        theme::ACCENT_EMERALD_DIM,
+                        theme::accent_emerald(),
+                        theme::accent_emerald_dim(),
                     );
                     ui.label(
                         RichText::new(format!(
@@ -111,7 +111,7 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                         ))
                         .size(11.8)
                         .monospace()
-                        .color(theme::TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                     );
                 });
             });
@@ -130,7 +130,7 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                 RichText::new("KERNEL REGIONS")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             let regions: [(&str, &mut bool); 6] = [
@@ -143,7 +143,7 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
             ];
             for (lbl, flag) in regions {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(lbl).size(12.8).color(theme::TEXT_PRIMARY));
+                    ui.label(RichText::new(lbl).size(12.8).color(theme::text_primary()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         cfg_changed |= toggle_switch(ui, flag).changed();
                     });
@@ -157,19 +157,19 @@ fn render_memory_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                     RichText::new("AUTO-REDUCT")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     cfg_changed |= toggle_switch(ui, &mut mr.auto_reduct_enabled).changed();
                 });
             });
             ui.add_space(8.0);
-            ui.label(RichText::new("Threshold (%)").size(12.0).color(theme::TEXT_SECONDARY));
+            ui.label(RichText::new("Threshold (%)").size(12.0).color(theme::text_secondary()));
             cfg_changed |= ui
                 .add(egui::Slider::new(&mut mr.auto_reduct_threshold_pct, 50..=95))
                 .changed();
             ui.add_space(6.0);
-            ui.label(RichText::new("Interval (minutes)").size(12.0).color(theme::TEXT_SECONDARY));
+            ui.label(RichText::new("Interval (minutes)").size(12.0).color(theme::text_secondary()));
             cfg_changed |= ui
                 .add(egui::Slider::new(&mut mr.auto_reduct_interval_mins, 1..=120))
                 .changed();
@@ -196,7 +196,7 @@ fn render_storage_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec
         .sum();
 
     // Hero Reclaimable Banner
-    bento_frame(Some(theme::ACCENT_CYAN)).show(ui, |ui| {
+    bento_frame(Some(theme::accent_cyan())).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -204,19 +204,19 @@ fn render_storage_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec
                     RichText::new("RECLAIMABLE SPACE")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.label(
                     RichText::new(format_bytes(total_bytes))
                         .size(26.0)
                         .strong()
                         .monospace()
-                        .color(theme::ACCENT_CYAN),
+                        .color(theme::accent_cyan()),
                 );
                 ui.label(
                     RichText::new(format!("{total_files} files selected"))
                         .size(11.8)
-                        .color(theme::TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
             });
 
@@ -247,7 +247,7 @@ fn render_storage_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec
                     RichText::new("Hibernation File (hiberfil.sys)")
                         .size(13.2)
                         .strong()
-                        .color(theme::TEXT_PRIMARY),
+                        .color(theme::text_primary()),
                 );
                 ui.label(
                     RichText::new(if state.hibernation.enabled {
@@ -257,7 +257,7 @@ fn render_storage_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec
                     })
                     .size(11.5)
                     .monospace()
-                    .color(theme::TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
                 );
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -284,16 +284,16 @@ fn render_storage_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec
                             RichText::new(&cat.title)
                                 .size(13.2)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                         if let Some(reason) = &cat.skipped_reason {
-                            status_badge(ui, reason, theme::ACCENT_AMBER, theme::ACCENT_AMBER_DIM);
+                            status_badge(ui, reason, theme::accent_amber(), theme::accent_amber_dim());
                         }
                     });
                     ui.label(
                         RichText::new(&cat.description)
                             .size(11.5)
-                            .color(theme::TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                     );
                 });
 
@@ -302,11 +302,11 @@ fn render_storage_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec
                         ui,
                         &format_bytes(cat.scanned_bytes),
                         if cat.scanned_bytes > 0 {
-                            theme::ACCENT_CYAN
+                            theme::accent_cyan()
                         } else {
-                            theme::TEXT_MUTED
+                            theme::text_muted()
                         },
-                        theme::BG_VOID,
+                        theme::bg_void(),
                     );
                 });
             });
@@ -323,7 +323,7 @@ fn render_repair_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                 RichText::new("OS Integrity (SFC & DISM)")
                     .size(14.5)
                     .strong()
-                    .color(theme::TEXT_PRIMARY),
+                    .color(theme::text_primary()),
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if state.stream_running {
@@ -333,8 +333,8 @@ fn render_repair_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                     status_badge(
                         ui,
                         &state.stream_label,
-                        theme::ACCENT_AMBER,
-                        theme::ACCENT_AMBER_DIM,
+                        theme::accent_amber(),
+                        theme::accent_amber_dim(),
                     );
                 } else {
                     if subtle_button(ui, "ResetBase").clicked() {
@@ -370,7 +370,7 @@ fn render_repair_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                             RichText::new("Ready — select SFC or DISM above.")
                                 .size(11.5)
                                 .monospace()
-                                .color(theme::TEXT_MUTED),
+                                .color(theme::text_muted()),
                         );
                     } else {
                         for line in &state.stream_lines {
@@ -378,7 +378,7 @@ fn render_repair_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                                 RichText::new(line)
                                     .size(11.5)
                                     .monospace()
-                                    .color(theme::TEXT_PRIMARY),
+                                    .color(theme::text_primary()),
                             );
                         }
                     }
@@ -395,7 +395,7 @@ fn render_repair_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                 RichText::new("System Runtimes (WinGet)")
                     .size(14.5)
                     .strong()
-                    .color(theme::TEXT_PRIMARY),
+                    .color(theme::text_primary()),
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let sel_rt = state.runtimes.iter().filter(|r| r.is_selected).count();
@@ -418,18 +418,18 @@ fn render_repair_view(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<
                     RichText::new(&item.name)
                         .size(13.0)
                         .strong()
-                        .color(theme::TEXT_PRIMARY),
+                        .color(theme::text_primary()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if item.is_installed {
                         status_badge(
                             ui,
                             item.detected_detail.as_deref().unwrap_or("Installed"),
-                            theme::ACCENT_EMERALD,
-                            theme::ACCENT_EMERALD_DIM,
+                            theme::accent_emerald(),
+                            theme::accent_emerald_dim(),
                         );
                     } else {
-                        status_badge(ui, "Missing", theme::ACCENT_AMBER, theme::ACCENT_AMBER_DIM);
+                        status_badge(ui, "Missing", theme::accent_amber(), theme::accent_amber_dim());
                     }
                 });
             });

@@ -1,9 +1,9 @@
 {
-  "version": "2.2.0",
-  "tag": "v2.2.0",
-  "released_at": "2026-11-24",
+  "version": "2.3.0",
+  "tag": "v2.3.0",
+  "released_at": "2026-12-05",
   "release_url": "https://github.com/raghavatgit/AnxiouslyOptimized/releases/latest",
   "setup_download_url": "https://raw.githubusercontent.com/raghavatgit/AnxiouslyOptimized/main/dist/OptimizerByRaghav-Setup.exe",
   "portable_download_url": "https://raw.githubusercontent.com/raghavatgit/AnxiouslyOptimized/main/dist/OptimizerByRaghav.exe",
-  "notes": "Optimizer by Raghav v2.2.0: Complete Futuristic & Minimalist UI/UX Redesign — frameless borderless obsidian window, radial 270° telemetry arc gauges, Ctrl+K Command Palette, collapsible vector icon rail, smooth UI scaling (90%–125%), iOS-style pill switches, unified Applications & Segmented Gaming/Clean workspaces, and borderless Setup Wizard."
+  "notes": "Optimizer by Raghav v2.3.0: Fixed borderless top bar hit-testing & vector window controls, added 6 live-switchable color themes (including Arctic Daylight light mode), 500ms real-time Win32 kernel sensors (per-thread load, MHz clock, GPU VRAM usage, physical NIC throughput, process/thread counts, live drive free space), and non-overlapping resize borders."
 }

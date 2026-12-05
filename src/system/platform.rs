@@ -37,6 +37,7 @@ pub fn detect_platform(
         let ubr: u32 = nt_key.get_value("UBR").unwrap_or(0);
 
         let build_number = build_str.trim().parse::<u32>().unwrap_or(0);
+        // Accurate Windows 11 vs Windows 10 detection (Windows 11 starts at build 22000 even though ProductName in registry still says "Windows 10")
         let is_win11 = build_number >= 22000;
         let base_os = if is_win11 {
             "Windows 11"
@@ -48,15 +49,33 @@ pub fn detect_platform(
             "Windows"
         };
 
-        info.edition = edition.clone();
+        let friendly_edition = match edition.as_str() {
+            "Core" => "Home",
+            "CoreSingleLanguage" => "Home Single Language",
+            "CoreCountrySpecific" => "Home China",
+            "CoreN" => "Home N",
+            "Professional" => "Pro",
+            "ProfessionalN" => "Pro N",
+            "ProfessionalWorkstation" => "Pro for Workstations",
+            "ProfessionalEducation" => "Pro Education",
+            "Enterprise" => "Enterprise",
+            "EnterpriseS" | "IoTEnterpriseS" => "Enterprise LTSC",
+            "IoTEnterprise" => "IoT Enterprise",
+            "Education" => "Education",
+            "ServerStandard" => "Server Standard",
+            "ServerDatacenter" => "Server Datacenter",
+            other => other,
+        };
+
+        info.edition = friendly_edition.to_string();
         info.display_version = display_ver.clone();
         info.build_number = build_number;
         info.ubr = ubr;
         info.is_win11 = is_win11;
-        info.os_name = if edition.is_empty() {
+        info.os_name = if friendly_edition.is_empty() {
             base_os.to_string()
         } else {
-            format!("{base_os} {edition}")
+            format!("{base_os} {friendly_edition}")
         };
     }
 
@@ -171,6 +190,24 @@ pub fn detect_platform(
     info
 }
 
+#[allow(dead_code)]
+/// Cheap battery query for live telemetry: (percent, ac_online).
+pub fn query_battery() -> (Option<u8>, Option<bool>) {
+    unsafe {
+        let mut sps = SYSTEM_POWER_STATUS::default();
+        if GetSystemPowerStatus(&mut sps).is_err() {
+            return (None, None);
+        }
+        let no_battery = (sps.BatteryFlag & 128) != 0 || sps.BatteryFlag == 255;
+        if no_battery {
+            return (None, None);
+        }
+        let pct = (sps.BatteryLifePercent <= 100).then_some(sps.BatteryLifePercent);
+        let ac = (sps.ACLineStatus == 0 || sps.ACLineStatus == 1).then_some(sps.ACLineStatus == 1);
+        (pct, ac)
+    }
+}
+
 pub fn detect_security(
     wmi_tpm: Option<&WMIConnection>,
     hags_enabled: bool,
@@ -216,6 +253,29 @@ pub fn detect_security(
                 }
             }
             Err(e) => diagnostics.push(format!("Win32_Tpm query skipped/denied: {e}")),
+        }
+    }
+
+    // Standard-user fallback: detect TPM 2.0 via TBS / Registry when WMI MicrosoftTpm requires elevation
+    if !sec.tpm_present {
+        if hklm
+            .open_subkey_with_flags(
+                r"SYSTEM\CurrentControlSet\Services\TPM\WMI",
+                KEY_READ | KEY_WOW64_64KEY,
+            )
+            .is_ok()
+            || hklm
+                .open_subkey_with_flags(
+                    r"SYSTEM\CurrentControlSet\Enum\ACPI\MSFT0101",
+                    KEY_READ | KEY_WOW64_64KEY,
+                )
+                .is_ok()
+        {
+            sec.tpm_present = true;
+            sec.tpm_enabled = true;
+            if sec.tpm_spec_version.is_empty() {
+                sec.tpm_spec_version = "2.0".to_string();
+            }
         }
     }
 

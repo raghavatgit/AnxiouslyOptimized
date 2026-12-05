@@ -1,8 +1,9 @@
 use crate::engine::format_bytes;
 use crate::models::{PresetId, ValorantInstallStatus};
 use crate::ui::components::{
-    arc_gauge, bento_frame, card_frame, dot_pill, emerald_button, icon_button, live_sparkline,
-    metric_card, primary_button, progress_bar, section_header, subtle_button, NavIcon,
+    arc_gauge, bento_frame, card_frame, core_bars_strip, dot_pill, emerald_button, icon_button,
+    live_sparkline, metric_card, primary_button, progress_bar, section_header, subtle_button,
+    NavIcon,
 };
 use crate::ui::{theme, AppAction, TabId, UiState};
 use egui::{RichText, Vec2};
@@ -59,11 +60,11 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
 
     let ram_pct = state.mem_stats.phys_load_pct as f32;
     let ram_accent = if ram_pct >= 85.0 {
-        theme::ACCENT_ROSE
+        theme::accent_rose()
     } else if ram_pct >= 70.0 {
-        theme::ACCENT_AMBER
+        theme::accent_amber()
     } else {
-        theme::ACCENT_EMERALD
+        theme::accent_emerald()
     };
 
     if avail_w >= 860.0 {
@@ -77,7 +78,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                         &format!("{:.0}%", state.live_cpu_pct),
                         "CPU",
                         &format!("{}C / {}T", r.cpu.physical_cores, r.cpu.logical_threads),
-                        theme::ACCENT_CYAN,
+                        theme::accent_cyan(),
                         108.0,
                     );
                     arc_gauge(
@@ -95,28 +96,28 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                         &format!("{applied_count}/{total_tweaks}"),
                         "Tuned",
                         &format!("{:.2} ms", state.gamemode_status.current_timer_ms),
-                        theme::ACCENT_COBALT,
+                        theme::accent_cobalt(),
                         108.0,
                     );
                 });
             });
 
             // Right Bento: Minimalist One-Click Launchpad
-            bento_frame(Some(theme::ACCENT_CYAN)).show(&mut cols[1], |ui| {
+            bento_frame(Some(theme::accent_cyan())).show(&mut cols[1], |ui| {
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new("INSTANT ACTIONS")
                                 .size(10.5)
                                 .strong()
-                                .color(theme::TEXT_MUTED),
+                                .color(theme::text_muted()),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 RichText::new(&r.power.active_scheme_name)
                                     .size(11.0)
                                     .monospace()
-                                    .color(theme::ACCENT_CYAN),
+                                    .color(theme::accent_cyan()),
                             );
                         });
                     });
@@ -127,9 +128,9 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             RichText::new("⚡  Extreme Boost")
                                 .size(13.2)
                                 .strong()
-                                .color(theme::BG_VOID),
+                                .color(theme::bg_void()),
                         )
-                        .fill(theme::ACCENT_CYAN)
+                        .fill(theme::accent_cyan())
                         .min_size(Vec2::new(b[0].available_width(), 40.0));
                         if b[0].add(boost_btn).clicked() {
                             actions.push(AppAction::ApplyPreset(PresetId::ExtremeWin11));
@@ -141,7 +142,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                                 .strong()
                                 .color(egui::Color32::from_rgb(4, 22, 16)),
                         )
-                        .fill(theme::ACCENT_EMERALD)
+                        .fill(theme::accent_emerald())
                         .min_size(Vec2::new(b[1].available_width(), 40.0));
                         if b[1].add(mem_btn).clicked() {
                             actions.push(AppAction::RunMemReductClean);
@@ -154,9 +155,9 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             .add_sized(
                                 [s[0].available_width(), 32.0],
                                 egui::Button::new(
-                                    RichText::new("PC Cleaner").size(12.2).color(theme::TEXT_PRIMARY),
+                                    RichText::new("PC Cleaner").size(12.2).color(theme::text_primary()),
                                 )
-                                .fill(theme::BG_ELEVATED),
+                                .fill(theme::bg_elevated()),
                             )
                             .clicked()
                         {
@@ -166,9 +167,9 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             .add_sized(
                                 [s[1].available_width(), 32.0],
                                 egui::Button::new(
-                                    RichText::new("Apps").size(12.2).color(theme::TEXT_PRIMARY),
+                                    RichText::new("Apps").size(12.2).color(theme::text_primary()),
                                 )
-                                .fill(theme::BG_ELEVATED),
+                                .fill(theme::bg_elevated()),
                             )
                             .clicked()
                         {
@@ -178,9 +179,9 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             .add_sized(
                                 [s[2].available_width(), 32.0],
                                 egui::Button::new(
-                                    RichText::new("Gaming").size(12.2).color(theme::TEXT_PRIMARY),
+                                    RichText::new("Gaming").size(12.2).color(theme::text_primary()),
                                 )
-                                .fill(theme::BG_ELEVATED),
+                                .fill(theme::bg_elevated()),
                             )
                             .clicked()
                         {
@@ -198,7 +199,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             RichText::new(format!("Freed {} in last RAM purge", format_bytes(freed)))
                                 .size(11.0)
                                 .monospace()
-                                .color(theme::ACCENT_EMERALD),
+                                .color(theme::accent_emerald()),
                         );
                     }
                 });
@@ -214,7 +215,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     &format!("{:.0}%", state.live_cpu_pct),
                     "CPU",
                     "",
-                    theme::ACCENT_CYAN,
+                    theme::accent_cyan(),
                     94.0,
                 );
                 arc_gauge(
@@ -232,7 +233,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     &format!("{applied_count}/{total_tweaks}"),
                     "Tuned",
                     "",
-                    theme::ACCENT_COBALT,
+                    theme::accent_cobalt(),
                     94.0,
                 );
             });
@@ -257,7 +258,17 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
     let gpu_primary = r.gpus.first();
     let gpu_name = gpu_primary.map(|g| g.name.as_str()).unwrap_or("Detecting...");
     let gpu_sub = gpu_primary
-        .map(|g| format!("{} VRAM", format_bytes(g.vram_bytes)))
+        .map(|g| {
+            if state.live.gpu_vram_budget_bytes > 0 {
+                format!(
+                    "{} / {} VRAM in use",
+                    format_bytes(state.live.gpu_vram_used_bytes),
+                    format_bytes(state.live.gpu_vram_budget_bytes)
+                )
+            } else {
+                format!("{} VRAM", format_bytes(g.vram_bytes))
+            }
+        })
         .unwrap_or_default();
 
     let display_primary = r.displays.iter().find(|d| d.is_primary).or_else(|| r.displays.first());
@@ -276,7 +287,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 "Processor",
                 if r.cpu.brand.is_empty() { "Scanning..." } else { &r.cpu.brand },
                 &r.cpu.topology_label,
-                theme::ACCENT_CYAN,
+                theme::accent_cyan(),
             );
             metric_card(
                 &mut cols[1],
@@ -284,7 +295,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 "Graphics",
                 gpu_name,
                 &gpu_sub,
-                theme::ACCENT_GOLD,
+                theme::accent_gold(),
             );
             metric_card(
                 &mut cols[2],
@@ -292,7 +303,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 "Memory",
                 &format!("{} {}", format_bytes(r.memory.total_phys_bytes), r.memory.memory_type),
                 &format!("{} MT/s • {}", r.memory.speed_mts, r.memory.channel_mode),
-                theme::ACCENT_EMERALD,
+                theme::accent_emerald(),
             );
             metric_card(
                 &mut cols[3],
@@ -300,13 +311,13 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 "Display",
                 &disp_val,
                 disp_sub,
-                theme::ACCENT_COBALT,
+                theme::accent_cobalt(),
             );
         });
     } else {
         ui.columns(2, |cols| {
-            metric_card(&mut cols[0], 120.0, "Processor", &r.cpu.brand, &r.cpu.topology_label, theme::ACCENT_CYAN);
-            metric_card(&mut cols[1], 120.0, "Graphics", gpu_name, &gpu_sub, theme::ACCENT_GOLD);
+            metric_card(&mut cols[0], 120.0, "Processor", &r.cpu.brand, &r.cpu.topology_label, theme::accent_cyan());
+            metric_card(&mut cols[1], 120.0, "Graphics", gpu_name, &gpu_sub, theme::accent_gold());
         });
     }
 
@@ -320,7 +331,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
             &format!("{:.1}%", state.live_cpu_pct),
             &format!("{} MHz max", r.cpu.max_mhz),
             &state.cpu_history,
-            theme::ACCENT_CYAN,
+            theme::accent_cyan(),
             78.0,
         );
 
@@ -334,8 +345,65 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 format_bytes(state.live_ram_total_bytes)
             ),
             &state.ram_history,
-            theme::ACCENT_EMERALD,
+            theme::accent_emerald(),
             78.0,
+        );
+    });
+
+    ui.add_space(12.0);
+
+    // ==================== LIVE PER-THREAD LOAD + NETWORK THROUGHPUT ====================
+    let norm = |h: &std::collections::VecDeque<f32>| -> std::collections::VecDeque<f32> {
+        let peak = h.iter().cloned().fold(100.0_f32, f32::max);
+        h.iter().map(|v| v / peak * 100.0).collect()
+    };
+    ui.columns(2, |cols| {
+        card_frame().show(&mut cols[0], |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("PER-THREAD LOAD")
+                        .size(10.5)
+                        .strong()
+                        .color(theme::text_muted()),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} / {} MHz  •  {} procs  •  {} threads",
+                            state.live.cpu_freq_mhz,
+                            state.live.cpu_max_mhz,
+                            state.live.process_count,
+                            state.live.thread_count
+                        ))
+                        .size(11.2)
+                        .monospace()
+                        .color(theme::accent_cyan()),
+                    );
+                });
+            });
+            ui.add_space(6.0);
+            core_bars_strip(ui, &state.live.per_core_pct, r.cpu.p_core_count);
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(format!(
+                    "Uptime {}  •  {}",
+                    crate::system::telemetry::format_uptime_compact(state.live.uptime_secs),
+                    state.live.active_power_scheme
+                ))
+                .size(11.2)
+                .monospace()
+                .color(theme::text_secondary()),
+            );
+        });
+
+        live_sparkline(
+            &mut cols[1],
+            "Network",
+            &format!("↓ {}", crate::system::telemetry::format_rate_bps(state.live.net_down_bps)),
+            &format!("↑ {}", crate::system::telemetry::format_rate_bps(state.live.net_up_bps)),
+            &norm(&state.net_rx_history),
+            theme::accent_cobalt(),
+            52.0,
         );
     });
 
@@ -349,7 +417,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     RichText::new("STORAGE")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if subtle_button(ui, "Hardware →").clicked() {
@@ -361,18 +429,18 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
             for vol in &r.volumes {
                 let frac = (vol.used_pct / 100.0).clamp(0.0, 1.0);
                 let accent = if vol.used_pct > 88.0 {
-                    theme::ACCENT_ROSE
+                    theme::accent_rose()
                 } else if vol.used_pct > 75.0 {
-                    theme::ACCENT_AMBER
+                    theme::accent_amber()
                 } else {
-                    theme::ACCENT_CYAN
+                    theme::accent_cyan()
                 };
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new(format!("{} {}", vol.mount, vol.label))
                             .size(12.5)
                             .strong()
-                            .color(theme::TEXT_PRIMARY),
+                            .color(theme::text_primary()),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
@@ -382,7 +450,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                             ))
                             .size(11.2)
                             .monospace()
-                            .color(theme::TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                         );
                     });
                 });
@@ -397,7 +465,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     RichText::new("ECOSYSTEM")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if subtle_button(ui, "Safety →").clicked() {

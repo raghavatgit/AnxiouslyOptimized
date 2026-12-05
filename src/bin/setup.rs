@@ -244,7 +244,13 @@ impl eframe::App for SetupWizardApp {
                     .inner_margin(Margin::symmetric(14, 4)),
             )
             .show(ctx, |ui| {
+                // Register background drag zone BEFORE child buttons so Close receives clicks cleanly
                 let rect = ui.max_rect();
+                let drag = ui.interact(rect, egui::Id::new("setup_drag"), Sense::drag());
+                if drag.drag_started_by(egui::PointerButton::Primary) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                }
+
                 ui.horizontal_centered(|ui| {
                     ui.label(
                         RichText::new(format!("SETUP  •  v{APP_VERSION}"))
@@ -253,21 +259,22 @@ impl eframe::App for SetupWizardApp {
                             .color(TEXT_MUTED),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .add(
-                                egui::Button::new(RichText::new("✕").size(12.5).color(TEXT_SECONDARY))
-                                    .frame(false),
-                            )
-                            .clicked()
-                        {
+                        let (c_rect, c_resp) =
+                            ui.allocate_exact_size(Vec2::new(28.0, 24.0), Sense::click());
+                        if c_resp.hovered() {
+                            ui.painter().rect_filled(c_rect, CornerRadius::same(6), ACCENT_ROSE);
+                        }
+                        let col = if c_resp.hovered() { Color32::WHITE } else { TEXT_SECONDARY };
+                        let p = ui.painter();
+                        let cc = c_rect.center();
+                        let s = Stroke::new(1.5_f32, col);
+                        p.line_segment([Pos2::new(cc.x - 4.0, cc.y - 4.0), Pos2::new(cc.x + 4.0, cc.y + 4.0)], s);
+                        p.line_segment([Pos2::new(cc.x + 4.0, cc.y - 4.0), Pos2::new(cc.x - 4.0, cc.y + 4.0)], s);
+                        if c_resp.clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     });
                 });
-                let drag = ui.interact(rect, egui::Id::new("setup_drag"), Sense::drag());
-                if drag.drag_started_by(egui::PointerButton::Primary) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
-                }
             });
 
         egui::CentralPanel::default()

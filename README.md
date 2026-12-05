@@ -1,7 +1,7 @@
 # Optimizer by Raghav
 
-**Native Pure-Rust Windows System Identifier & Performance Optimizer (`v2.2.0`)**  
-Built with Rust, `egui` / `eframe` GPU acceleration, frameless futuristic Bento UI, radial arc telemetry, `Ctrl+K` Command Palette, direct Win32/DXGI/WMI/SMBIOS kernel telemetry, native Windows Setup Installer, GitHub Update Checker, and atomic transaction rollback.
+**Native Pure-Rust Windows System Identifier & Performance Optimizer (`v2.3.0`)**  
+Built with Rust, `egui` / `eframe` GPU acceleration, 6 live-switchable themes, 500ms real-time Win32/DXGI kernel telemetry, frameless Bento UI, `Ctrl+K` Command Palette, native Windows Setup Installer, GitHub Update Checker, and atomic transaction rollback.
 
 ---
 

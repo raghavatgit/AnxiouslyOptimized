@@ -41,19 +41,19 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
     // ==================== LEFTOVER DEEP-SCAN PANEL ====================
     if let Some(ref app) = state.active_leftover_app {
         let app_name = app.display_name.clone();
-        bento_frame(Some(theme::ACCENT_GOLD)).show(ui, |ui| {
+        bento_frame(Some(theme::accent_gold())).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 status_badge(
                     ui,
                     &format!("{} TRACES", state.leftover_items.len()),
-                    theme::ACCENT_GOLD,
-                    theme::ACCENT_AMBER_DIM,
+                    theme::accent_gold(),
+                    theme::accent_amber_dim(),
                 );
                 ui.label(
                     RichText::new(&app_name)
                         .size(14.0)
                         .strong()
-                        .color(theme::TEXT_PRIMARY),
+                        .color(theme::text_primary()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if subtle_button(ui, "Close").clicked() {
@@ -92,7 +92,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 ui.label(
                     RichText::new("Clean — zero leftover traces detected.")
                         .size(12.2)
-                        .color(theme::ACCENT_EMERALD),
+                        .color(theme::accent_emerald()),
                 );
             } else {
                 egui::ScrollArea::vertical()
@@ -103,19 +103,19 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                             ui.horizontal(|ui| {
                                 toggle_switch(ui, &mut item.is_selected);
                                 let fg = match item.kind {
-                                    LeftoverKind::Directory => theme::ACCENT_GOLD,
-                                    LeftoverKind::File => theme::ACCENT_CYAN,
+                                    LeftoverKind::Directory => theme::accent_gold(),
+                                    LeftoverKind::File => theme::accent_cyan(),
                                     LeftoverKind::RegistryKey | LeftoverKind::RegistryValue => {
-                                        theme::ACCENT_ROSE
+                                        theme::accent_rose()
                                     }
                                 };
-                                status_badge(ui, item.kind.label(), fg, theme::BG_VOID);
+                                status_badge(ui, item.kind.label(), fg, theme::bg_void());
                                 ui.add(
                                     egui::Label::new(
                                         RichText::new(&item.display_path)
                                             .size(11.8)
                                             .monospace()
-                                            .color(theme::TEXT_PRIMARY),
+                                            .color(theme::text_primary()),
                                     )
                                     .truncate(),
                                 );
@@ -164,7 +164,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 sort_toggled = true;
             }
             ui.horizontal(|ui| {
-                ui.label(RichText::new("UWP").size(11.5).color(theme::TEXT_MUTED));
+                ui.label(RichText::new("UWP").size(11.5).color(theme::text_muted()));
                 if toggle_switch(ui, &mut state.uninstaller_include_uwp).changed() {
                     actions.push(AppAction::ScanInstalledApps);
                 }
@@ -197,7 +197,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     "No applications indexed yet."
                 })
                 .size(12.8)
-                .color(theme::TEXT_SECONDARY),
+                .color(theme::text_secondary()),
             );
         });
         return;
@@ -244,7 +244,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                         RichText::new(&app.display_name)
                                             .size(13.8)
                                             .strong()
-                                            .color(theme::TEXT_PRIMARY),
+                                            .color(theme::text_primary()),
                                     )
                                     .truncate(),
                                 );
@@ -253,7 +253,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                         RichText::new(format!("v{}", app.display_version))
                                             .size(11.2)
                                             .monospace()
-                                            .color(theme::TEXT_MUTED),
+                                            .color(theme::text_muted()),
                                     );
                                 }
                             });
@@ -264,20 +264,20 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                     &app.publisher
                                 })
                                 .size(11.5)
-                                .color(theme::TEXT_SECONDARY),
+                                .color(theme::text_secondary()),
                             );
                         });
 
                         // Right: Size + Clean Uninstall + Compact "•••" Context Menu
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.menu_button(
-                                RichText::new("•••").size(13.0).strong().color(theme::TEXT_SECONDARY),
+                                RichText::new("•••").size(13.0).strong().color(theme::text_secondary()),
                                 |ui| {
                                     ui.set_min_width(155.0);
                                     if ui
                                         .button(
                                             RichText::new("Force Remove & Traces")
-                                                .color(theme::ACCENT_ROSE),
+                                                .color(theme::accent_rose()),
                                         )
                                         .clicked()
                                     {
@@ -312,12 +312,12 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                         RichText::new("Uninstall")
                                             .size(12.2)
                                             .strong()
-                                            .color(theme::ACCENT_CYAN),
+                                            .color(theme::accent_cyan()),
                                     )
-                                    .fill(theme::ACCENT_CYAN_DIM)
+                                    .fill(theme::accent_cyan_dim())
                                     .stroke(egui::Stroke::new(
                                         1.0_f32,
-                                        theme::ACCENT_CYAN.linear_multiply(0.5),
+                                        theme::accent_cyan().linear_multiply(0.5),
                                     ))
                                     .min_size(Vec2::new(82.0, 28.0)),
                                 )
@@ -331,7 +331,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                     RichText::new(format_bytes(app.estimated_size_bytes))
                                         .size(12.0)
                                         .monospace()
-                                        .color(theme::TEXT_SECONDARY),
+                                        .color(theme::text_secondary()),
                                 );
                             }
                         });

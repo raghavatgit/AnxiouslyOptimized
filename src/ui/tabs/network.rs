@@ -30,11 +30,11 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 RichText::new("ACTIVE INTERFACE")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             if adapters.is_empty() {
-                ui.label(RichText::new("No active adapters.").color(theme::ACCENT_AMBER));
+                ui.label(RichText::new("No active adapters.").color(theme::accent_amber()));
             } else {
                 egui::ComboBox::from_id_salt("adapter_combo")
                     .selected_text(&adapters[state.selected_adapter_idx].friendly_name)
@@ -73,7 +73,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 RichText::new("CUSTOM DNS & STACK")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -118,20 +118,20 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                             RichText::new(&p.name)
                                 .size(13.8)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                         ui.label(
                             RichText::new(format!("{} • {}", p.primary_dns, p.secondary_dns))
                                 .size(11.5)
                                 .monospace()
-                                .color(theme::TEXT_MUTED),
+                                .color(theme::text_muted()),
                         );
                         if p.is_fastest {
                             status_badge(
                                 ui,
                                 "FASTEST",
-                                theme::ACCENT_EMERALD,
-                                theme::ACCENT_EMERALD_DIM,
+                                theme::accent_emerald(),
+                                theme::accent_emerald_dim(),
                             );
                         }
                     });
@@ -139,11 +139,11 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     if let PingState::Measured { rtt_ms, loss_pct } = p.state {
                         let norm = (1.0 - (rtt_ms as f32 / 120.0)).clamp(0.08, 1.0);
                         let col = if rtt_ms <= 25 && loss_pct == 0 {
-                            theme::ACCENT_EMERALD
+                            theme::accent_emerald()
                         } else if rtt_ms <= 60 {
-                            theme::ACCENT_CYAN
+                            theme::accent_cyan()
                         } else {
-                            theme::ACCENT_AMBER
+                            theme::accent_amber()
                         };
                         progress_bar(ui, norm, "", col);
                     }
@@ -160,7 +160,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     match p.state {
                         PingState::NotTested => {}
                         PingState::Failed => {
-                            status_badge(ui, "Timeout", theme::ACCENT_ROSE, theme::ACCENT_ROSE_DIM);
+                            status_badge(ui, "Timeout", theme::accent_rose(), theme::accent_rose_dim());
                         }
                         PingState::Measured { rtt_ms, .. } => {
                             ui.label(
@@ -168,7 +168,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                     .size(13.0)
                                     .strong()
                                     .monospace()
-                                    .color(theme::ACCENT_CYAN),
+                                    .color(theme::accent_cyan()),
                             );
                         }
                     }

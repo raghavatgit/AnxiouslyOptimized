@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" 
   xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="2.2.0.0" processorArchitecture="amd64" name="OptimizerByRaghav.app" type="win32"/>
+  <assemblyIdentity version="2.3.0.0" processorArchitecture="amd64" name="OptimizerByRaghav.app" type="win32"/>
   <description>Optimizer by Raghav - Windows System Identifier and Optimizer</description>
   <trustInfo 
     xmlns="urn:schemas-microsoft-com:asm.v2">

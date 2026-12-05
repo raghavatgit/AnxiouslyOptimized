@@ -35,7 +35,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
 fn render_gamemode(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppAction>) {
     let running = state.gamemode_status.daemon_running;
 
-    bento_frame(if running { Some(theme::ACCENT_EMERALD) } else { None }).show(ui, |ui| {
+    bento_frame(if running { Some(theme::accent_emerald()) } else { None }).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -44,14 +44,14 @@ fn render_gamemode(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                         RichText::new("Active Game Mode Daemon")
                             .size(16.5)
                             .strong()
-                            .color(theme::TEXT_PRIMARY),
+                            .color(theme::text_primary()),
                     );
                     dot_pill(ui, if running { "ACTIVE" } else { "STANDBY" }, running);
                 });
                 ui.label(
                     RichText::new(&state.gamemode_status.summary)
                         .size(12.2)
-                        .color(theme::TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
             });
 
@@ -62,8 +62,8 @@ fn render_gamemode(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                 status_badge(
                     ui,
                     &format!("{:.2} ms", state.gamemode_status.current_timer_ms),
-                    theme::ACCENT_CYAN,
-                    theme::BG_VOID,
+                    theme::accent_cyan(),
+                    theme::bg_void(),
                 );
             });
         });
@@ -78,7 +78,7 @@ fn render_gamemode(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                 RichText::new("SCHEDULER & TIMER")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             let opts: [(&str, &mut bool); 5] = [
@@ -90,7 +90,7 @@ fn render_gamemode(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
             ];
             for (lbl, flag) in opts {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(lbl).size(12.8).color(theme::TEXT_PRIMARY));
+                    ui.label(RichText::new(lbl).size(12.8).color(theme::text_primary()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         cfg_changed |= toggle_switch(ui, flag).changed();
                     });
@@ -103,7 +103,7 @@ fn render_gamemode(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                 RichText::new("CUSTOM EXECUTABLES")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -140,13 +140,13 @@ fn render_valorant(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
     let v = &state.valorant_topo;
     let detected = !matches!(v.install_status, ValorantInstallStatus::NotInstalled);
 
-    bento_frame(Some(theme::ACCENT_ROSE)).show(ui, |ui| {
+    bento_frame(Some(theme::accent_rose())).show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new("VALORANT")
                     .size(17.0)
                     .strong()
-                    .color(theme::TEXT_PRIMARY),
+                    .color(theme::text_primary()),
             );
             dot_pill(
                 ui,
@@ -185,7 +185,7 @@ fn render_valorant(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                 RichText::new("RENDER PRESETS & FLAGS")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             kv_row(
@@ -227,7 +227,7 @@ fn render_valorant(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                     RichText::new("RIOT SHARD LATENCY")
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT_MUTED),
+                        .color(theme::text_muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if primary_button(ui, "Ping Shards").clicked() {
@@ -240,18 +240,18 @@ fn render_valorant(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<App
                 ui.label(
                     RichText::new("Click 'Ping Shards' to measure regional latency.")
                         .size(12.0)
-                        .color(theme::TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
             } else {
                 for p in &state.riot_pings {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(&p.region).size(12.2).color(theme::TEXT_PRIMARY));
+                        ui.label(RichText::new(&p.region).size(12.2).color(theme::text_primary()));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let (txt, c) = match p.rtt_ms {
-                                Some(ms) if ms <= 45 => (format!("{ms} ms"), theme::ACCENT_EMERALD),
-                                Some(ms) if ms <= 100 => (format!("{ms} ms"), theme::ACCENT_AMBER),
-                                Some(ms) => (format!("{ms} ms"), theme::ACCENT_ROSE),
-                                None => ("Timeout".to_string(), theme::TEXT_MUTED),
+                                Some(ms) if ms <= 45 => (format!("{ms} ms"), theme::accent_emerald()),
+                                Some(ms) if ms <= 100 => (format!("{ms} ms"), theme::accent_amber()),
+                                Some(ms) => (format!("{ms} ms"), theme::accent_rose()),
+                                None => ("Timeout".to_string(), theme::text_muted()),
                             };
                             ui.label(RichText::new(txt).monospace().size(12.0).color(c));
                         });
@@ -268,13 +268,13 @@ fn render_emulators(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<Ap
         + usize::from(e.msi_installed)
         + usize::from(e.ldplayer_installed);
 
-    bento_frame(Some(theme::ACCENT_GOLD)).show(ui, |ui| {
+    bento_frame(Some(theme::accent_gold())).show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new("Android Emulator Lab")
                     .size(16.5)
                     .strong()
-                    .color(theme::TEXT_PRIMARY),
+                    .color(theme::text_primary()),
             );
             dot_pill(ui, &format!("{count} Detected"), count > 0);
 
@@ -313,7 +313,7 @@ fn render_emulators(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<Ap
                 RichText::new("DETECTED ENGINES")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
             kv_row(
@@ -342,7 +342,7 @@ fn render_emulators(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<Ap
                 RichText::new("KERNEL & HARDWARE CONTROLS")
                     .size(10.5)
                     .strong()
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::text_muted()),
             );
             ui.add_space(6.0);
 

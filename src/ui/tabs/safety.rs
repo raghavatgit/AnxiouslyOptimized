@@ -29,7 +29,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 RichText::new("Restore Checkpoint")
                     .size(15.0)
                     .strong()
-                    .color(theme::TEXT_PRIMARY),
+                    .color(theme::text_primary()),
             );
             dot_pill(ui, if vss_ok { "VSS Ready" } else { "VSS Disabled" }, vss_ok);
             ui.label(
@@ -40,7 +40,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                 ))
                 .size(11.5)
                 .monospace()
-                .color(theme::TEXT_MUTED),
+                .color(theme::text_muted()),
             );
         });
 
@@ -68,16 +68,16 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     status_badge(
                         ui,
                         &format!("#{}", rp.sequence_number),
-                        theme::ACCENT_CYAN,
-                        theme::BG_VOID,
+                        theme::accent_cyan(),
+                        theme::bg_void(),
                     );
                     ui.label(
                         RichText::new(&rp.created_at)
                             .size(11.5)
                             .monospace()
-                            .color(theme::TEXT_MUTED),
+                            .color(theme::text_muted()),
                     );
-                    ui.label(RichText::new(&rp.description).size(12.2).color(theme::TEXT_PRIMARY));
+                    ui.label(RichText::new(&rp.description).size(12.2).color(theme::text_primary()));
                 });
             }
         }
@@ -90,7 +90,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
         RichText::new(format!("UNDO TIMELINE ({})", state.journals.len()))
             .size(10.5)
             .strong()
-            .color(theme::TEXT_MUTED),
+            .color(theme::text_muted()),
     );
     ui.add_space(6.0);
 
@@ -99,7 +99,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
             ui.label(
                 RichText::new("No changes recorded yet — every tweak & preset automatically saves an undo point here.")
                     .size(12.2)
-                    .color(theme::TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
             );
         });
         return;
@@ -115,24 +115,24 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                             RichText::new(&j.title)
                                 .size(13.8)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                         status_badge(
                             ui,
                             &format!("{} steps", j.steps.len()),
                             if j.rolled_back {
-                                theme::TEXT_MUTED
+                                theme::text_muted()
                             } else {
-                                theme::ACCENT_EMERALD
+                                theme::accent_emerald()
                             },
-                            theme::BG_VOID,
+                            theme::bg_void(),
                         );
                     });
                     ui.label(
                         RichText::new(&j.timestamp_iso)
                             .size(11.2)
                             .monospace()
-                            .color(theme::TEXT_MUTED),
+                            .color(theme::text_muted()),
                     );
                 });
 
@@ -143,7 +143,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                             ui.close_menu();
                         }
                         if ui
-                            .button(RichText::new("Delete Entry").color(theme::ACCENT_ROSE))
+                            .button(RichText::new("Delete Entry").color(theme::accent_rose()))
                             .clicked()
                         {
                             actions.push(AppAction::DeleteJournal(j.journal_id.clone()));
@@ -152,7 +152,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                     });
 
                     if j.rolled_back {
-                        status_badge(ui, "Reverted", theme::TEXT_MUTED, theme::BG_VOID);
+                        status_badge(ui, "Reverted", theme::text_muted(), theme::bg_void());
                     } else if danger_button(ui, "Undo").clicked() {
                         actions.push(AppAction::RollbackJournal(j.journal_id.clone()));
                     }

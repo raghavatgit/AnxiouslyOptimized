@@ -75,7 +75,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                             RichText::new(&t.title)
                                 .size(13.8)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
 
                         // Minimalist risk badge only when Moderate/Advanced, or Win11 tag
@@ -85,31 +85,31 @@ pub fn render(ui: &mut egui::Ui, state: &mut UiState, actions: &mut Vec<AppActio
                                 status_badge(
                                     ui,
                                     "MODERATE",
-                                    theme::ACCENT_AMBER,
-                                    theme::ACCENT_AMBER_DIM,
+                                    theme::accent_amber(),
+                                    theme::accent_amber_dim(),
                                 );
                             }
                             TweakRisk::Advanced => {
                                 status_badge(
                                     ui,
                                     "ADVANCED",
-                                    theme::ACCENT_ROSE,
-                                    theme::ACCENT_ROSE_DIM,
+                                    theme::accent_rose(),
+                                    theme::accent_rose_dim(),
                                 );
                             }
                         }
                         if matches!(t.os_target, TweakOsTarget::Win11Only) {
-                            status_badge(ui, "Win11", theme::ACCENT_CYAN, theme::BG_VOID);
+                            status_badge(ui, "Win11", theme::accent_cyan(), theme::bg_void());
                         }
                         if t.requires_restart {
-                            status_badge(ui, "Reboot", theme::TEXT_MUTED, theme::BG_VOID);
+                            status_badge(ui, "Reboot", theme::text_muted(), theme::bg_void());
                         }
                     });
 
                     let resp = ui.label(
                         RichText::new(&t.description)
                             .size(12.0)
-                            .color(theme::TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                     );
                     if let Some(note) = &t.note {
                         resp.on_hover_text(note);

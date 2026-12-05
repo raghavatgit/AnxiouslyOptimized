@@ -75,6 +75,10 @@ pub struct GpuInfo {
     pub device_id: u32,
     pub vram_bytes: u64,
     pub shared_sys_mem_bytes: u64,
+    #[serde(default)]
+    pub vram_used_bytes: u64,
+    #[serde(default)]
+    pub vram_budget_bytes: u64,
     pub driver_version: String,
     pub driver_date: String,
     pub is_integrated: bool,
@@ -706,6 +710,78 @@ impl Default for UpdateStatus {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ThemePreset {
+    ObsidianCyan,
+    MidnightCobalt,
+    EmeraldMatrix,
+    CrimsonVanguard,
+    SolarisGold,
+    NordicDaylight,
+}
+
+impl Default for ThemePreset {
+    fn default() -> Self {
+        Self::ObsidianCyan
+    }
+}
+
+impl ThemePreset {
+    pub const ALL: &'static [ThemePreset] = &[
+        Self::ObsidianCyan,
+        Self::MidnightCobalt,
+        Self::EmeraldMatrix,
+        Self::CrimsonVanguard,
+        Self::SolarisGold,
+        Self::NordicDaylight,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::ObsidianCyan => "Obsidian Cyan",
+            Self::MidnightCobalt => "Midnight Cobalt",
+            Self::EmeraldMatrix => "Emerald Matrix",
+            Self::CrimsonVanguard => "Crimson Vanguard",
+            Self::SolarisGold => "Solaris Gold",
+            Self::NordicDaylight => "Arctic Daylight",
+        }
+    }
+
+    pub fn tagline(self) -> &'static str {
+        match self {
+            Self::ObsidianCyan => "Deep space black & electric ice cyan",
+            Self::MidnightCobalt => "Naval slate & precision sapphire",
+            Self::EmeraldMatrix => "Carbon black & phosphor emerald",
+            Self::CrimsonVanguard => "Stealth gunmetal & tactical crimson",
+            Self::SolarisGold => "Warm tungsten graphite & amber gold",
+            Self::NordicDaylight => "High-contrast crisp porcelain light",
+        }
+    }
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Clone, Default)]
+pub struct LiveTelemetrySnapshot {
+    pub cpu_pct: f32,
+    pub per_core_pct: Vec<f32>,
+    pub cpu_freq_mhz: u32,
+    pub cpu_max_mhz: u32,
+    pub process_count: u32,
+    pub thread_count: u32,
+    pub handle_count: u32,
+    pub gpu_vram_used_bytes: u64,
+    pub gpu_vram_budget_bytes: u64,
+    pub net_down_bps: u64,
+    pub net_up_bps: u64,
+    pub net_total_rx_bytes: u64,
+    pub net_total_tx_bytes: u64,
+    pub uptime_secs: u64,
+    pub battery_pct: Option<u8>,
+    pub ac_online: Option<bool>,
+    pub active_power_scheme: String,
+    pub volume_space: Vec<(String, u64, u64, f32)>,
+}
+
 fn default_ui_scale() -> f32 {
     1.0
 }
@@ -720,6 +796,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub sidebar_collapsed: bool,
     #[serde(default)]
+    pub theme: ThemePreset,
+    #[serde(default)]
     pub mem_reduct: MemReductConfig,
 }
 
@@ -731,6 +809,7 @@ impl Default for AppSettings {
             show_console_drawer: false,
             ui_scale: 1.0,
             sidebar_collapsed: false,
+            theme: ThemePreset::ObsidianCyan,
             mem_reduct: MemReductConfig::default(),
         }
     }

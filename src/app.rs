@@ -14,7 +14,7 @@ use crate::models::{
 };
 use crate::ui::components::{
     danger_button, emerald_button, icon_button, paint_icon, search_bar, status_badge,
-    subtle_button, NavIcon,
+    subtle_button, window_caption_button, NavIcon, WindowCaptionKind,
 };
 use crate::ui::{tabs, theme, AppAction, AppsSubView, CleanSubView, GamingSubView, TabId, UiState};
 use chrono::Local;
@@ -32,6 +32,7 @@ enum BgMsg {
         ram_total: u64,
         mem_stats: MemReductLiveStats,
         gm_status: GameModeStatus,
+        live: crate::models::LiveTelemetrySnapshot,
     },
     InitialBootReady {
         report: SystemReport,
@@ -115,7 +116,7 @@ pub struct OptimizerApp {
 
 impl OptimizerApp {
     pub fn new(cc: &eframe::CreationContext<'_>, logo_rgba: Option<(Vec<u8>, u32, u32)>) -> Self {
-        theme::apply_theme(&cc.egui_ctx);
+        theme::apply_theme(&cc.egui_ctx, load_settings().theme);
 
         let logo_tex = logo_rgba.map(|(rgba, w, h)| {
             let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
@@ -165,11 +166,15 @@ impl OptimizerApp {
                         .with_cpu(sysinfo::CpuRefreshKind::everything())
                         .with_memory(sysinfo::MemoryRefreshKind::everything()),
                 );
+                let mut sensors = crate::system::telemetry::RealtimeSensorEngine::new();
                 std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL);
                 while run_flag.load(Ordering::Relaxed) {
                     sys.refresh_cpu_usage();
                     sys.refresh_memory();
-                    let cpu_pct = sys.global_cpu_usage();
+                    let per_core: Vec<f32> = sys.cpus().iter().map(|c| c.cpu_usage()).collect();
+                    let live = sensors.sample(sys.global_cpu_usage(), per_core);
+                    let cpu_pct = live.cpu_pct;
+
                     let mem_stats = maintenance::query_mem_reduct_stats();
                     let ram_total = if mem_stats.phys_total_bytes > 0 {
                         mem_stats.phys_total_bytes
@@ -188,9 +193,10 @@ impl OptimizerApp {
                         ram_total,
                         mem_stats,
                         gm_status,
+                        live,
                     });
                     ctx.request_repaint();
-                    for _ in 0..10 {
+                    for _ in 0..5 {
                         if !run_flag.load(Ordering::Relaxed) {
                             break;
                         }
@@ -221,6 +227,9 @@ impl OptimizerApp {
             live_ram_used_bytes: 0,
             live_ram_total_bytes: 0,
             mem_stats: maintenance::query_mem_reduct_stats(),
+            live: Default::default(),
+            net_rx_history: VecDeque::with_capacity(64),
+            net_tx_history: VecDeque::with_capacity(64),
             tweaks: tweaks::catalog_for_os(true),
             tweaks_search: String::new(),
             tweaks_category: None,
@@ -350,7 +359,24 @@ impl OptimizerApp {
                     ram_total,
                     mem_stats,
                     gm_status,
+                    live,
                 } => {
+                    let rx_k = (live.net_down_bps as f64 * 8.0 / 1000.0) as f32;
+                    let tx_k = (live.net_up_bps as f64 * 8.0 / 1000.0) as f32;
+                    self.state.live = live;
+                    crate::system::telemetry::apply_volume_space_updates(
+                        &mut self.state.system_report.volumes,
+                        &self.state.live.volume_space,
+                    );
+                    // Normalise to 0..100 against rolling peak so the sparkline always shows shape
+                    self.state.net_rx_history.push_back(rx_k);
+                    self.state.net_tx_history.push_back(tx_k);
+                    if self.state.net_rx_history.len() > 60 {
+                        self.state.net_rx_history.pop_front();
+                    }
+                    if self.state.net_tx_history.len() > 60 {
+                        self.state.net_tx_history.pop_front();
+                    }
                     self.state.live_cpu_pct = cpu_pct;
                     self.state.live_ram_used_bytes = ram_used;
                     self.state.live_ram_total_bytes = ram_total;
@@ -837,6 +863,11 @@ impl OptimizerApp {
                 Ok(()) => self.state.push_toast(now, ToastKind::Success, "Settings saved"),
                 Err(e) => self.state.push_toast(now, ToastKind::Error, e),
             },
+            AppAction::SetTheme(preset) => {
+                self.state.settings.theme = preset;
+                theme::apply_palette(ctx, preset);
+                let _ = save_settings(&self.state.settings);
+            }
             AppAction::SetUiScale(scale) => {
                 let clamped = scale.clamp(0.85, 1.35);
                 self.state.settings.ui_scale = clamped;
@@ -2025,36 +2056,66 @@ impl OptimizerApp {
             return;
         }
         let screen = ctx.screen_rect();
-        let t = 5.0;
+        let t = 4.0;
+        let corner = 10.0;
         let edges = [
+            // Non-overlapping edge strips (between corners)
             (
                 "rz_n",
-                Rect::from_min_max(screen.min, Pos2::new(screen.max.x, screen.min.y + t)),
+                Rect::from_min_max(
+                    Pos2::new(screen.min.x + corner, screen.min.y),
+                    Pos2::new(screen.max.x - corner, screen.min.y + t),
+                ),
                 egui::CursorIcon::ResizeNorth,
                 egui::ResizeDirection::North,
             ),
             (
                 "rz_s",
-                Rect::from_min_max(Pos2::new(screen.min.x, screen.max.y - t), screen.max),
+                Rect::from_min_max(
+                    Pos2::new(screen.min.x + corner, screen.max.y - t),
+                    Pos2::new(screen.max.x - corner, screen.max.y),
+                ),
                 egui::CursorIcon::ResizeSouth,
                 egui::ResizeDirection::South,
             ),
             (
                 "rz_w",
-                Rect::from_min_max(screen.min, Pos2::new(screen.min.x + t, screen.max.y)),
+                Rect::from_min_max(
+                    Pos2::new(screen.min.x, screen.min.y + corner),
+                    Pos2::new(screen.min.x + t, screen.max.y - corner),
+                ),
                 egui::CursorIcon::ResizeWest,
                 egui::ResizeDirection::West,
             ),
             (
                 "rz_e",
-                Rect::from_min_max(Pos2::new(screen.max.x - t, screen.min.y), screen.max),
+                Rect::from_min_max(
+                    Pos2::new(screen.max.x - t, screen.min.y + corner),
+                    Pos2::new(screen.max.x, screen.max.y - corner),
+                ),
                 egui::CursorIcon::ResizeEast,
                 egui::ResizeDirection::East,
+            ),
+            // 4 corner handles
+            (
+                "rz_nw",
+                Rect::from_min_max(screen.min, Pos2::new(screen.min.x + corner, screen.min.y + corner)),
+                egui::CursorIcon::ResizeNorthWest,
+                egui::ResizeDirection::NorthWest,
+            ),
+            (
+                "rz_ne",
+                Rect::from_min_max(
+                    Pos2::new(screen.max.x - corner, screen.min.y),
+                    Pos2::new(screen.max.x, screen.min.y + corner),
+                ),
+                egui::CursorIcon::ResizeNorthEast,
+                egui::ResizeDirection::NorthEast,
             ),
             (
                 "rz_se",
                 Rect::from_min_max(
-                    Pos2::new(screen.max.x - 10.0, screen.max.y - 10.0),
+                    Pos2::new(screen.max.x - corner, screen.max.y - corner),
                     screen.max,
                 ),
                 egui::CursorIcon::ResizeSouthEast,
@@ -2063,8 +2124,8 @@ impl OptimizerApp {
             (
                 "rz_sw",
                 Rect::from_min_max(
-                    Pos2::new(screen.min.x, screen.max.y - 10.0),
-                    Pos2::new(screen.min.x + 10.0, screen.max.y),
+                    Pos2::new(screen.min.x, screen.max.y - corner),
+                    Pos2::new(screen.min.x + corner, screen.max.y),
                 ),
                 egui::CursorIcon::ResizeSouthWest,
                 egui::ResizeDirection::SouthWest,
@@ -2080,7 +2141,7 @@ impl OptimizerApp {
                     if resp.hovered() {
                         ctx.set_cursor_icon(cursor);
                     }
-                    if resp.drag_started() {
+                    if resp.drag_started_by(egui::PointerButton::Primary) {
                         ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(dir));
                     }
                 });
@@ -2154,17 +2215,32 @@ impl eframe::App for OptimizerApp {
 
         // ==================== CUSTOM BORDERLESS TOP TITLE & COMMAND BAR ====================
         egui::TopBottomPanel::top("futuristic_titlebar")
-            .exact_height(44.0)
+            .exact_height(46.0)
             .frame(
                 egui::Frame::new()
-                    .fill(theme::BG_VOID)
-                    .stroke(Stroke::new(1.0_f32, theme::BORDER_HAIRLINE))
+                    .fill(theme::bg_void())
+                    .stroke(Stroke::new(1.0_f32, theme::border_hairline()))
                     .inner_margin(Margin::symmetric(12, 6)),
             )
             .show(ctx, |ui| {
+                // IMPORTANT: Register background drag/double-click BEFORE drawing buttons!
+                // In egui, later widgets on the same layer receive higher hit-test priority.
                 let bar_rect = ui.max_rect();
+                let drag_resp = ui.interact(
+                    bar_rect,
+                    egui::Id::new("titlebar_drag_zone"),
+                    egui::Sense::click_and_drag(),
+                );
+                if drag_resp.double_clicked() {
+                    let is_max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!is_max));
+                } else if drag_resp.drag_started_by(egui::PointerButton::Primary) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                }
+
+                let total_w = ui.available_width();
                 ui.horizontal_centered(|ui| {
-                    // Sidebar collapse toggle
+                    // 1. Left Cluster: Rail Toggle + Logo + Wordmark + Search Pill
                     if icon_button(
                         ui,
                         NavIcon::SidebarToggle,
@@ -2191,110 +2267,103 @@ impl eframe::App for OptimizerApp {
                             RichText::new("Optimizer")
                                 .size(15.0)
                                 .strong()
-                                .color(theme::TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                         ui.label(
                             RichText::new("by Raghav")
                                 .size(10.5)
-                                .color(theme::ACCENT_CYAN),
+                                .color(theme::accent_cyan()),
                         );
                     });
 
-                    ui.add_space(10.0);
+                    ui.add_space(6.0);
 
-                    // Command Search Pill (Ctrl+K)
-                    let cmd_btn = egui::Button::new(
-                        RichText::new("  Search tweaks, apps & actions...      Ctrl+K  ")
-                            .size(11.8)
-                            .color(theme::TEXT_MUTED),
-                    )
-                    .fill(theme::BG_SURFACE)
-                    .stroke(Stroke::new(1.0_f32, theme::BORDER_HAIRLINE))
-                    .corner_radius(CornerRadius::same(14))
-                    .min_size(Vec2::new(250.0, 27.0));
-                    if ui.add(cmd_btn).clicked() {
+                    // Command Search Pill (Ctrl+K) — responsive width so it never collides with right controls
+                    if total_w >= 920.0 {
+                        let pill_w = (total_w - 640.0).clamp(160.0, 260.0);
+                        let cmd_btn = egui::Button::new(
+                            RichText::new("Search tweaks & apps...  Ctrl+K")
+                                .size(11.5)
+                                .color(theme::text_muted()),
+                        )
+                        .fill(theme::bg_surface())
+                        .stroke(Stroke::new(1.0_f32, theme::border_hairline()))
+                        .corner_radius(CornerRadius::same(14))
+                        .min_size(Vec2::new(pill_w, 28.0));
+                        if ui.add(cmd_btn).clicked() {
+                            self.state.show_command_palette = true;
+                        }
+                    } else if icon_button(ui, NavIcon::Search, "Command Palette (Ctrl+K)", false)
+                        .clicked()
+                    {
                         self.state.show_command_palette = true;
                     }
 
                     if let Some(busy) = &self.state.busy_task {
-                        ui.add_space(6.0);
-                        ui.spinner();
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(busy).size(11.5).color(theme::ACCENT_CYAN),
-                            )
-                            .truncate(),
-                        );
-                    }
-
-                    // Right-side Quick Controls + Native Window Buttons
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-
-                        // Close Button
-                        let close_resp = ui.add(
-                            egui::Button::new(
-                                RichText::new("✕").size(13.0).color(theme::TEXT_SECONDARY),
-                            )
-                            .fill(Color32::TRANSPARENT)
-                            .stroke(Stroke::NONE)
-                            .corner_radius(CornerRadius::same(6))
-                            .min_size(Vec2::new(30.0, 26.0)),
-                        );
-                        if close_resp.hovered() {
-                            ui.painter().rect_filled(
-                                close_resp.rect,
-                                CornerRadius::same(6),
-                                theme::ACCENT_ROSE,
-                            );
-                            ui.painter().text(
-                                close_resp.rect.center(),
-                                egui::Align2::CENTER_CENTER,
-                                "✕",
-                                egui::FontId::proportional(13.0),
-                                Color32::WHITE,
+                        if total_w >= 980.0 {
+                            ui.add_space(6.0);
+                            ui.spinner();
+                            let max_busy_w = (ui.available_width() - 370.0).max(40.0);
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(max_busy_w, 24.0),
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(busy)
+                                                .size(11.2)
+                                                .color(theme::accent_cyan()),
+                                        )
+                                        .truncate(),
+                                    );
+                                },
                             );
                         }
-                        if close_resp.clicked() {
+                    }
+
+                    // 2. Right Cluster: Telemetry Pill + Actions + Vector Caption Buttons
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+
+                        // Close Button
+                        if window_caption_button(ui, WindowCaptionKind::Close)
+                            .on_hover_text("Close")
+                            .clicked()
+                        {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
 
                         // Maximize / Restore Button
                         let is_max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    RichText::new(if is_max { "❐" } else { "□" })
-                                        .size(12.5)
-                                        .color(theme::TEXT_SECONDARY),
-                                )
-                                .fill(Color32::TRANSPARENT)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(6))
-                                .min_size(Vec2::new(30.0, 26.0)),
-                            )
+                        let max_kind = if is_max {
+                            WindowCaptionKind::Restore
+                        } else {
+                            WindowCaptionKind::Maximize
+                        };
+                        if window_caption_button(ui, max_kind)
+                            .on_hover_text(if is_max { "Restore" } else { "Maximize" })
                             .clicked()
                         {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!is_max));
                         }
 
                         // Minimize Button
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    RichText::new("—").size(12.0).color(theme::TEXT_SECONDARY),
-                                )
-                                .fill(Color32::TRANSPARENT)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(6))
-                                .min_size(Vec2::new(30.0, 26.0)),
-                            )
+                        if window_caption_button(ui, WindowCaptionKind::Minimize)
+                            .on_hover_text("Minimize")
                             .clicked()
                         {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                         }
 
-                        ui.separator();
+                        // Crisp 1px vertical hairline divider
+                        let (div_r, _) = ui.allocate_exact_size(Vec2::new(8.0, 18.0), egui::Sense::hover());
+                        ui.painter().line_segment(
+                            [
+                                Pos2::new(div_r.center().x, div_r.top() + 1.0),
+                                Pos2::new(div_r.center().x, div_r.bottom() - 1.0),
+                            ],
+                            Stroke::new(1.0_f32, theme::border_subtle()),
+                        );
 
                         // Console Drawer Icon Toggle
                         if icon_button(
@@ -2310,10 +2379,11 @@ impl eframe::App for OptimizerApp {
                             actions.push(AppAction::SaveSettings);
                         }
 
-                        // Update Button (Minimalist Icon / Pill)
+                        // Update Button
                         match &self.state.update_status {
                             UpdateStatus::Available(info) => {
                                 if emerald_button(ui, &format!("v{} Ready", info.latest_version))
+                                    .on_hover_text("Install available update")
                                     .clicked()
                                 {
                                     self.state.show_update_modal = true;
@@ -2335,13 +2405,8 @@ impl eframe::App for OptimizerApp {
                                 }
                             }
                             UpdateStatus::Idle | UpdateStatus::Error(_) => {
-                                if icon_button(
-                                    ui,
-                                    NavIcon::Update,
-                                    "Check for Updates",
-                                    false,
-                                )
-                                .clicked()
+                                if icon_button(ui, NavIcon::Update, "Check for Updates", false)
+                                    .clicked()
                                 {
                                     actions.push(AppAction::CheckForUpdates);
                                 }
@@ -2354,18 +2419,18 @@ impl eframe::App for OptimizerApp {
                                 "⚡ RAM {}%",
                                 self.state.mem_stats.phys_load_pct
                             ))
-                            .size(11.8)
+                            .size(11.5)
                             .strong()
                             .monospace()
-                            .color(theme::ACCENT_EMERALD),
+                            .color(theme::accent_emerald()),
                         )
-                        .fill(theme::ACCENT_EMERALD_DIM)
+                        .fill(theme::accent_emerald_dim())
                         .stroke(Stroke::new(
                             1.0_f32,
-                            theme::ACCENT_EMERALD.linear_multiply(0.55),
+                            theme::accent_emerald().linear_multiply(0.55),
                         ))
                         .corner_radius(CornerRadius::same(14))
-                        .min_size(Vec2::new(86.0, 26.0));
+                        .min_size(Vec2::new(82.0, 26.0));
                         if ui
                             .add(ram_pill)
                             .on_hover_text("Click to clean memory now (Ctrl+R)")
@@ -2374,32 +2439,22 @@ impl eframe::App for OptimizerApp {
                             actions.push(AppAction::RunMemReductClean);
                         }
 
-                        // Live CPU & Timer micro-readout
-                        ui.label(
-                            RichText::new(format!(
-                                "CPU {:>2.0}%  •  {:.1}ms",
-                                self.state.live_cpu_pct,
-                                self.state.gamemode_status.current_timer_ms
-                            ))
-                            .size(11.2)
-                            .monospace()
-                            .color(theme::TEXT_MUTED),
-                        );
+                        // Compact Live CPU & MHz Readout
+                        if total_w >= 760.0 {
+                            ui.add_space(2.0);
+                            ui.label(
+                                RichText::new(format!(
+                                    "CPU {:>2.0}%  •  {:.1}ms",
+                                    self.state.live_cpu_pct,
+                                    self.state.gamemode_status.current_timer_ms
+                                ))
+                                .size(11.2)
+                                .monospace()
+                                .color(theme::text_muted()),
+                            );
+                        }
                     });
                 });
-
-                // Drag empty area of titlebar to move window; double-click to maximize
-                let drag_resp = ui.interact(
-                    bar_rect,
-                    egui::Id::new("titlebar_drag_zone"),
-                    egui::Sense::click_and_drag(),
-                );
-                if drag_resp.double_clicked() {
-                    let is_max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!is_max));
-                } else if drag_resp.drag_started_by(egui::PointerButton::Primary) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
-                }
             });
 
         // ==================== ADAPTIVE COLLAPSIBLE NAVIGATION RAIL ====================
@@ -2412,8 +2467,8 @@ impl eframe::App for OptimizerApp {
             .resizable(false)
             .frame(
                 egui::Frame::new()
-                    .fill(theme::BG_RAIL)
-                    .stroke(Stroke::new(1.0_f32, theme::BORDER_HAIRLINE))
+                    .fill(theme::bg_rail())
+                    .stroke(Stroke::new(1.0_f32, theme::border_hairline()))
                     .inner_margin(Margin::symmetric(if collapsed { 8 } else { 10 }, 12)),
             )
             .show(ctx, |ui| {
@@ -2426,7 +2481,7 @@ impl eframe::App for OptimizerApp {
                         let r = ui.available_rect_before_wrap();
                         ui.painter().line_segment(
                             [Pos2::new(r.left() + 6.0, y), Pos2::new(r.right() - 6.0, y)],
-                            Stroke::new(1.0_f32, theme::BORDER_HAIRLINE),
+                            Stroke::new(1.0_f32, theme::border_hairline()),
                         );
                         ui.add_space(5.0);
                     }
@@ -2442,12 +2497,12 @@ impl eframe::App for OptimizerApp {
                         ui.painter().rect_filled(
                             rect,
                             CornerRadius::same(9),
-                            theme::ACCENT_CYAN_DIM,
+                            theme::accent_cyan_dim(),
                         );
                         ui.painter().rect_stroke(
                             rect,
                             CornerRadius::same(9),
-                            Stroke::new(1.0_f32, theme::ACCENT_CYAN.linear_multiply(0.55)),
+                            Stroke::new(1.0_f32, theme::accent_cyan().linear_multiply(0.55)),
                             egui::StrokeKind::Inside,
                         );
                         let bar = Rect::from_min_max(
@@ -2455,18 +2510,18 @@ impl eframe::App for OptimizerApp {
                             Pos2::new(rect.left() + 5.0, rect.bottom() - 8.0),
                         );
                         ui.painter()
-                            .rect_filled(bar, CornerRadius::same(2), theme::ACCENT_CYAN);
+                            .rect_filled(bar, CornerRadius::same(2), theme::accent_cyan());
                     } else if resp.hovered() {
                         ui.painter()
-                            .rect_filled(rect, CornerRadius::same(9), theme::BG_HOVER);
+                            .rect_filled(rect, CornerRadius::same(9), theme::bg_hover());
                     }
 
                     let icon_col = if selected {
-                        theme::ACCENT_CYAN
+                        theme::accent_cyan()
                     } else if resp.hovered() {
-                        theme::TEXT_PRIMARY
+                        theme::text_primary()
                     } else {
-                        theme::TEXT_SECONDARY
+                        theme::text_secondary()
                     };
 
                     if collapsed {
@@ -2475,9 +2530,9 @@ impl eframe::App for OptimizerApp {
                         let icon_pos = Pos2::new(rect.left() + 22.0, rect.center().y);
                         paint_icon(ui.painter(), icon_pos, 16.0, tab.icon(), icon_col);
                         let txt_col = if selected {
-                            theme::TEXT_PRIMARY
+                            theme::text_primary()
                         } else {
-                            theme::TEXT_SECONDARY
+                            theme::text_secondary()
                         };
                         ui.painter().text(
                             Pos2::new(rect.left() + 42.0, rect.center().y),
@@ -2502,9 +2557,9 @@ impl eframe::App for OptimizerApp {
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
                     ui.add_space(2.0);
                     let dot_col = if self.state.is_elevated {
-                        theme::ACCENT_EMERALD
+                        theme::accent_emerald()
                     } else {
-                        theme::ACCENT_AMBER
+                        theme::accent_amber()
                     };
                     if collapsed {
                         let (r, resp) =
@@ -2530,7 +2585,7 @@ impl eframe::App for OptimizerApp {
                                     }
                                 ))
                                 .size(11.0)
-                                .color(theme::TEXT_MUTED),
+                                .color(theme::text_muted()),
                             );
                         });
                     }
@@ -2546,8 +2601,8 @@ impl eframe::App for OptimizerApp {
                 .max_height(300.0)
                 .frame(
                     egui::Frame::new()
-                        .fill(theme::BG_VOID)
-                        .stroke(Stroke::new(1.0_f32, theme::BORDER_SUBTLE))
+                        .fill(theme::bg_void())
+                        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                         .inner_margin(Margin::symmetric(14, 8)),
                 )
                 .show(ctx, |ui| {
@@ -2556,7 +2611,7 @@ impl eframe::App for OptimizerApp {
                             RichText::new("ACTIVITY LOG")
                                 .size(10.5)
                                 .strong()
-                                .color(theme::TEXT_MUTED),
+                                .color(theme::text_muted()),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if subtle_button(ui, "Close").clicked() {
@@ -2590,10 +2645,10 @@ impl eframe::App for OptimizerApp {
                         .show(ui, |ui| {
                             for entry in &self.state.logs_snapshot {
                                 let c = match entry.level {
-                                    LogLevel::Ok => theme::ACCENT_EMERALD,
-                                    LogLevel::Warn => theme::ACCENT_AMBER,
-                                    LogLevel::Error => theme::ACCENT_ROSE,
-                                    LogLevel::Info => theme::TEXT_SECONDARY,
+                                    LogLevel::Ok => theme::accent_emerald(),
+                                    LogLevel::Warn => theme::accent_amber(),
+                                    LogLevel::Error => theme::accent_rose(),
+                                    LogLevel::Info => theme::text_secondary(),
                                 };
                                 ui.label(
                                     RichText::new(format!(
@@ -2613,7 +2668,7 @@ impl eframe::App for OptimizerApp {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(theme::BG_CANVAS)
+                    .fill(theme::bg_canvas())
                     .inner_margin(Margin::symmetric(24, 18)),
             )
             .show(ctx, |ui| {
@@ -2719,9 +2774,9 @@ impl eframe::App for OptimizerApp {
                                     let btn = egui::Button::new(
                                         RichText::new(format!("⚡  {label}"))
                                             .size(12.8)
-                                            .color(theme::TEXT_PRIMARY),
+                                            .color(theme::text_primary()),
                                     )
-                                    .fill(theme::BG_ELEVATED)
+                                    .fill(theme::bg_elevated())
                                     .min_size(Vec2::new(ui.available_width(), 30.0));
                                     if ui.add(btn).clicked() {
                                         actions.push(act.clone());
@@ -2736,7 +2791,7 @@ impl eframe::App for OptimizerApp {
                                     let btn = egui::Button::new(
                                         RichText::new(format!("→  {lbl}"))
                                             .size(12.5)
-                                            .color(theme::TEXT_SECONDARY),
+                                            .color(theme::text_secondary()),
                                     )
                                     .fill(Color32::TRANSPARENT)
                                     .min_size(Vec2::new(ui.available_width(), 28.0));
@@ -2754,7 +2809,7 @@ impl eframe::App for OptimizerApp {
                                         let btn = egui::Button::new(
                                             RichText::new(format!("{verb}: {}", t.title))
                                                 .size(12.5)
-                                                .color(theme::ACCENT_CYAN),
+                                                .color(theme::accent_cyan()),
                                         )
                                         .fill(Color32::TRANSPARENT)
                                         .min_size(Vec2::new(ui.available_width(), 28.0));
@@ -2809,15 +2864,15 @@ impl eframe::App for OptimizerApp {
                             status_badge(
                                 ui,
                                 &format!("v{}", info.current_version),
-                                theme::TEXT_SECONDARY,
-                                theme::BG_ELEVATED,
+                                theme::text_secondary(),
+                                theme::bg_elevated(),
                             );
-                            ui.label(RichText::new("→").color(theme::TEXT_MUTED));
+                            ui.label(RichText::new("→").color(theme::text_muted()));
                             status_badge(
                                 ui,
                                 &format!("v{}", info.latest_version),
-                                theme::ACCENT_EMERALD,
-                                theme::ACCENT_EMERALD_DIM,
+                                theme::accent_emerald(),
+                                theme::accent_emerald_dim(),
                             );
                         });
                         ui.add_space(8.0);
@@ -2827,7 +2882,7 @@ impl eframe::App for OptimizerApp {
                                 ui.label(
                                     RichText::new(&info.release_notes)
                                         .size(12.2)
-                                        .color(theme::TEXT_SECONDARY),
+                                        .color(theme::text_secondary()),
                                 );
                             });
                         ui.add_space(12.0);
@@ -2866,13 +2921,13 @@ impl eframe::App for OptimizerApp {
                         let mut dismiss_idx = None;
                         for (idx, t) in self.state.toasts.iter().enumerate() {
                             let accent = match t.kind {
-                                ToastKind::Success => theme::ACCENT_EMERALD,
-                                ToastKind::Warning => theme::ACCENT_AMBER,
-                                ToastKind::Error => theme::ACCENT_ROSE,
-                                ToastKind::Info => theme::ACCENT_CYAN,
+                                ToastKind::Success => theme::accent_emerald(),
+                                ToastKind::Warning => theme::accent_amber(),
+                                ToastKind::Error => theme::accent_rose(),
+                                ToastKind::Info => theme::accent_cyan(),
                             };
                             egui::Frame::new()
-                                .fill(theme::BG_ELEVATED)
+                                .fill(theme::bg_elevated())
                                 .stroke(Stroke::new(1.0_f32, accent.linear_multiply(0.65)))
                                 .corner_radius(CornerRadius::same(10))
                                 .inner_margin(Margin::symmetric(14, 9))
@@ -2887,14 +2942,14 @@ impl eframe::App for OptimizerApp {
                                         ui.label(
                                             RichText::new(&t.text)
                                                 .size(12.2)
-                                                .color(theme::TEXT_PRIMARY),
+                                                .color(theme::text_primary()),
                                         );
                                         if ui
                                             .add(
                                                 egui::Button::new(
                                                     RichText::new("×")
                                                         .size(13.0)
-                                                        .color(theme::TEXT_MUTED),
+                                                        .color(theme::text_muted()),
                                                 )
                                                 .frame(false),
                                             )
@@ -2939,7 +2994,7 @@ impl eframe::App for OptimizerApp {
                     ui.label(
                         RichText::new(&req.message)
                             .size(12.8)
-                            .color(theme::TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                     );
                     ui.add_space(16.0);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

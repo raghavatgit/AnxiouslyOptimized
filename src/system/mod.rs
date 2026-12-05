@@ -5,6 +5,7 @@ pub mod memory;
 pub mod network;
 pub mod platform;
 pub mod storage;
+pub mod telemetry;
 
 use crate::engine::{format_bytes, now_hms};
 use crate::models::SystemReport;

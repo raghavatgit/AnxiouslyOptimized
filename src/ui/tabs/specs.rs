@@ -34,7 +34,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 RichText::new("PROCESSOR")
                     .size(10.5)
                     .strong()
-                    .color(theme::ACCENT_CYAN),
+                    .color(theme::accent_cyan()),
             );
             ui.add_space(6.0);
             kv_row(ui, "Model", &r.cpu.brand, false);
@@ -60,7 +60,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 RichText::new("PLATFORM & SECURITY")
                     .size(10.5)
                     .strong()
-                    .color(theme::ACCENT_EMERALD),
+                    .color(theme::accent_emerald()),
             );
             ui.add_space(6.0);
             kv_row(
@@ -90,7 +90,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 RichText::new("GRAPHICS")
                     .size(10.5)
                     .strong()
-                    .color(theme::ACCENT_GOLD),
+                    .color(theme::accent_gold()),
             );
             ui.add_space(6.0);
             for (i, gpu) in r.gpus.iter().enumerate() {
@@ -98,12 +98,12 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     ui.add_space(6.0);
                 }
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(&gpu.name).size(13.0).strong().color(theme::TEXT_PRIMARY));
+                    ui.label(RichText::new(&gpu.name).size(13.0).strong().color(theme::text_primary()));
                     status_badge(
                         ui,
                         if gpu.is_integrated { "iGPU" } else { "dGPU" },
-                        if gpu.is_integrated { theme::TEXT_SECONDARY } else { theme::ACCENT_GOLD },
-                        theme::BG_VOID,
+                        if gpu.is_integrated { theme::text_secondary() } else { theme::accent_gold() },
+                        theme::bg_void(),
                     );
                 });
                 kv_row(ui, "VRAM", &format_bytes(gpu.vram_bytes), true);
@@ -117,14 +117,14 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 RichText::new("DISPLAYS")
                     .size(10.5)
                     .strong()
-                    .color(theme::ACCENT_COBALT),
+                    .color(theme::accent_cobalt()),
             );
             ui.add_space(6.0);
             for d in &r.displays {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(&d.monitor_name).size(13.0).strong());
                     if d.is_primary {
-                        status_badge(ui, "PRIMARY", theme::ACCENT_EMERALD, theme::ACCENT_EMERALD_DIM);
+                        status_badge(ui, "PRIMARY", theme::accent_emerald(), theme::accent_emerald_dim());
                     }
                 });
                 kv_row(ui, "Mode", &format!("{}×{} @ {} Hz", d.width, d.height, d.refresh_hz), true);
@@ -141,7 +141,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 RichText::new("MEMORY DIMMS")
                     .size(10.5)
                     .strong()
-                    .color(theme::ACCENT_EMERALD),
+                    .color(theme::accent_emerald()),
             );
             ui.add_space(6.0);
             kv_row(
@@ -170,7 +170,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     ))
                     .size(11.5)
                     .monospace()
-                    .color(theme::TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
                 );
             }
         });
@@ -180,7 +180,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                 RichText::new("DRIVES")
                     .size(10.5)
                     .strong()
-                    .color(theme::ACCENT_CYAN),
+                    .color(theme::accent_cyan()),
             );
             ui.add_space(6.0);
             for disk in &r.physical_disks {
@@ -194,7 +194,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     ))
                     .size(11.8)
                     .monospace()
-                    .color(theme::TEXT_PRIMARY),
+                    .color(theme::text_primary()),
                 );
             }
             ui.add_space(6.0);
@@ -203,7 +203,7 @@ pub fn render(ui: &mut egui::Ui, state: &UiState, actions: &mut Vec<AppAction>) 
                     ui,
                     (vol.used_pct / 100.0).clamp(0.0, 1.0),
                     &format!("{} {} free", vol.mount, format_bytes(vol.free_bytes)),
-                    theme::ACCENT_CYAN,
+                    theme::accent_cyan(),
                 );
                 ui.add_space(4.0);
             }

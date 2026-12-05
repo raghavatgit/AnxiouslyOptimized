@@ -179,6 +179,7 @@ pub enum AppAction {
     UninstallAppFromSystem,
     SaveSettings,
     SetUiScale(f32),
+    SetTheme(crate::models::ThemePreset),
     OpenFolder(String),
     RequestConfirm(ConfirmRequest),
     ClearConsoleLogs,
@@ -209,6 +210,9 @@ pub struct UiState {
     pub live_ram_used_bytes: u64,
     pub live_ram_total_bytes: u64,
     pub mem_stats: MemReductLiveStats,
+    pub live: crate::models::LiveTelemetrySnapshot,
+    pub net_rx_history: VecDeque<f32>,
+    pub net_tx_history: VecDeque<f32>,
 
     pub tweaks: Vec<TweakViewItem>,
     pub tweaks_search: String,
